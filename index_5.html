@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stutz Jazz Combo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+  <style>
+    /* ─── TOKENS ─── */
+    :root {
+      --red:      #e7490f;
+      --black:    #000001;
+      --beige:    #e5dfca;
+      --nav-h:    72px;
+
+      /* Typography scale — rem-based, root 16px standard */
+      --text-xs:   0.875rem;   /* 14px */
+      --text-sm:   1rem;       /* 16px */
+      --text-base: 1.125rem;   /* 18px */
+      --text-md:   1.25rem;    /* 20px */
+      --text-lg:   1.5rem;     /* 24px */
+      --text-xl:   2rem;       /* 32px */
+      --text-2xl:  2.5rem;     /* 40px */
+      --text-3xl:  3rem;       /* 48px */
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    /* Root font size: browser default (16px) so user accessibility settings work */
+    body {
+      font-family: 'Josefin Sans', sans-serif;
+      font-size: var(--text-base); /* 18px base */
+      color: var(--black);
+      line-height: 1.7;
+      background-image:
+        url('https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a301b6dbcd3239b48e6cdf6_BG%20Side%20Elements.svg'),
+        url('https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a302446212e6a56c35c979b_BG_Red_Noise.png');
+      background-size: 100%, 100%;
+      background-repeat: repeat, repeat;
+    }
+
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      background-color: var(--beige);
+      background-image: url('https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3023709c0ba428877c2104_BG_Grey_Noise_Overlay.png');
+      background-size: 960px;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      padding: 0 5%;
+    }
+    .nav-inner {
+      display: grid;
+      grid-template-columns: 0.375fr 1fr 0.375fr;
+      align-items: center;
+      width: 100%;
+    }
+    .nav-logo img { height: 44px; }
+    .nav-links { display: flex; justify-content: center; list-style: none; }
+    .nav-links a {
+      padding: 0.5rem 1rem;
+      font-weight: 600;
+      font-size: var(--text-sm);
+      letter-spacing: 0.04em;
+      color: var(--black);
+    }
+    .nav-links a:hover { opacity: 0.6; }
+    .nav-right { display: flex; justify-content: flex-end; }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: inline-block;
+      font-family: 'Josefin Sans', sans-serif;
+      font-weight: 700;
+      font-size: var(--text-sm);
+      letter-spacing: 0.06em;
+      padding: 0.75rem 1.75rem;
+      border-radius: 2rem;
+      border: 1.5px solid var(--black);
+      cursor: pointer;
+      text-align: center;
+      transition: opacity 0.15s, background 0.15s, color 0.15s;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .btn-black  { background: var(--black); color: #fff; border-color: var(--black); }
+    .btn-black:hover { opacity: 0.75; }
+    .btn-outline { background: transparent; color: var(--black); }
+    .btn-outline:hover { background: var(--black); color: #fff; }
+
+    .nav-toggle {
+      display: none; flex-direction: column; gap: 6px;
+      cursor: pointer; background: none; border: none; padding: 4px; margin-left: auto;
+    }
+    .nav-toggle span { display: block; width: 24px; height: 2px; background: var(--black); }
+
+    /* ─── PAGE WRAPPER ─── */
+    .page-wrapper { padding-top: var(--nav-h); }
+
+    /* ─── HERO ─── */
+    /*
+      hero-outer height drives the scroll animation.
+      We scale it with viewport height so it feels the same on all screen sizes:
+      on desktop: 250vh (instruments travel a comfortable distance)
+      on tablet:  200vh
+      on mobile:  180vh
+      This is set via JS on load and resize.
+    */
+    .hero-outer { position: relative; }
+    .hero-sticky {
+      position: sticky; top: 0;
+      height: 100vh; overflow: hidden;
+      background: transparent;
+    }
+
+    /* ─── INSTRUMENTS ─── */
+    .hero-instruments {
+      position: absolute; inset: 0;
+      pointer-events: none; overflow: hidden;
+    }
+    .instr {
+      position: absolute;
+      will-change: transform;
+      transform-origin: center center;
+    }
+    .instr img { width: 100%; object-fit: contain; display: block; }
+
+    /*
+      Desktop layout: 5 instruments in one row across full width
+      Sizes calibrated per SVG aspect ratio, all ~visually equal weight
+      ~30% larger than previous version
+    */
+    .instr-1 { left: 6%;  width: clamp(100px, 13vw, 200px); } /* trombone */
+    .instr-2 { left: 25%; width: clamp( 90px, 11vw, 170px); } /* bass+hand */
+    .instr-3 { left: 50%; width: clamp(120px, 17vw, 260px); } /* cymbal — center */
+    .instr-4 { left: 70%; width: clamp(130px, 19vw, 290px); } /* keyboard */
+    .instr-5 { left: 88%; width: clamp(105px, 14vw, 215px); } /* guitar */
+
+    /* Hero center content */
+    .hero-content {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      z-index: 2;
+      width: 90%;
+    }
+    .hero-logo { margin-bottom: 1.5rem; }
+    .hero-logo img { width: 60vw; max-width: 860px; min-width: 200px; }
+    .hero-tagline {
+      font-size: var(--text-md);
+      letter-spacing: 0.03em;
+      margin-bottom: 2rem;
+      color: var(--black);
+    }
+    .hero-actions { display: flex; gap: 0.875rem; flex-wrap: wrap; justify-content: center; }
+
+    /* ─── SECTIONS ─── */
+    section {
+      background: transparent;
+      color: var(--black);
+      padding: 6rem 5%;
+    }
+    .container { width: 100%; max-width: 80rem; margin: 0 auto; }
+
+    /* ─── HEADINGS ─── */
+    h2 {
+      font-size: var(--text-3xl);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+      color: var(--black);
+    }
+    h3 {
+      font-size: var(--text-lg);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--black);
+    }
+
+    /* ─── TERMINE ─── */
+    .termine-heading { text-align: center; margin-bottom: 3rem; }
+    .termine-heading h2 { margin-bottom: 0.75rem; }
+    .termine-heading p { font-size: var(--text-base); color: var(--black); }
+
+    .termine-list { display: flex; flex-direction: column; gap: 1rem; }
+
+    /* ══ TERMIN — diesen Block für neue Termine kopieren ══ */
+    .termin {
+      display: flex; align-items: center; gap: 2rem;
+      padding: 1.75rem 2rem; border-radius: 2rem;
+      background: var(--beige); flex-wrap: wrap;
+      color: var(--black);
+    }
+    .termin-datum {
+      font-size: var(--text-md);
+      font-weight: 700; white-space: nowrap;
+      min-width: 140px; color: var(--black);
+    }
+    .termin-name {
+      font-weight: 700; font-size: var(--text-base);
+      flex: 1; letter-spacing: 0.02em; color: var(--black);
+    }
+    .termin-meta {
+      display: flex; align-items: center;
+      gap: 1.5rem; flex-wrap: wrap;
+      font-size: var(--text-sm); color: var(--black);
+    }
+    .termin-meta-item { display: flex; align-items: center; gap: 0.5rem; }
+    .termin-meta-item svg { flex-shrink: 0; }
+    .termin-action { margin-left: auto; }
+    /* ══ ENDE TERMIN ══ */
+
+    /* ─── KALENDER DROPDOWN ─── */
+    .cal-wrapper { position: relative; display: inline-block; }
+    .cal-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      right: 0;
+      background: var(--beige);
+      border: 1.5px solid var(--black);
+      border-radius: 1rem;
+      overflow: hidden;
+      min-width: 200px;
+      z-index: 50;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    }
+    .cal-dropdown.open { display: block; }
+    .cal-dropdown a {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.875rem 1.25rem;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--black);
+      letter-spacing: 0.03em;
+      transition: background 0.1s;
+    }
+    .cal-dropdown a:hover { background: rgba(0,0,0,0.06); }
+    .cal-dropdown a + a { border-top: 1px solid rgba(0,0,0,0.1); }
+    .cal-dropdown svg { flex-shrink: 0; }
+
+    /* ─── ÜBER UNS ─── */
+    .ueber-photo { display: flex; justify-content: center; margin-bottom: 3rem; }
+    .ueber-photo img { width: 100%; max-width: 900px; border-radius: 1rem; }
+    .ueber-text-block { text-align: center; max-width: 680px; margin: 0 auto; }
+    .ueber-label {
+      font-size: var(--text-xs);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      color: var(--black);
+    }
+    .ueber-body {
+      font-size: var(--text-md);
+      line-height: 1.8;
+      margin-bottom: 2rem;
+      color: var(--black);
+    }
+
+    /* ─── MUSIKER ─── */
+    .musiker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      column-gap: 2rem; row-gap: 3rem;
+    }
+    .musiker-card img {
+      width: 100%; aspect-ratio: 2/3; object-fit: cover;
+      border-radius: 1rem; margin-bottom: 1rem;
+    }
+    .musiker-card h3 { font-size: var(--text-base); margin-bottom: 0.2rem; }
+    .musiker-card .instrument {
+      font-size: var(--text-sm);
+      font-weight: 400;
+      color: var(--black);
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background-color: var(--beige);
+      background-image: url('https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3023709c0ba428877c2104_BG_Grey_Noise_Overlay.png');
+      background-size: 960px;
+      padding: 3rem 5%;
+    }
+    .footer-top {
+      display: grid; grid-template-columns: auto 1fr auto;
+      align-items: center; gap: 2rem; margin-bottom: 2rem;
+    }
+    .footer-links { display: flex; justify-content: center; gap: 2rem; list-style: none; }
+    .footer-links a { font-weight: 600; font-size: var(--text-sm); color: var(--black); }
+    .footer-links a:hover { opacity: 0.6; }
+    .footer-social { display: flex; gap: 1rem; align-items: center; }
+    .footer-divider { height: 1px; background: rgba(0,0,0,0.15); margin-bottom: 1.5rem; }
+    .footer-bottom {
+      display: flex; justify-content: center;
+      gap: 2rem; font-size: var(--text-sm);
+      color: var(--black); flex-wrap: wrap;
+    }
+    .footer-bottom a { text-decoration: underline; color: var(--black); }
+
+    /* ════════════════════════════════════════
+       RESPONSIVE
+       ════════════════════════════════════════ */
+
+    /* Tablet: 768px–1024px
+       Instruments: row of 3 top, row of 2 bottom, vertically stacked in hero */
+    @media (max-width: 1024px) and (min-width: 768px) {
+      :root {
+        --text-base: 1.0625rem; /* 17px */
+        --text-md:   1.125rem;
+        --text-lg:   1.375rem;
+        --text-xl:   1.75rem;
+        --text-2xl:  2.125rem;
+        --text-3xl:  2.5rem;
+      }
+
+      /* Hero instruments: split into 2 rows within the sticky viewport */
+      /* Row 1: instr 1, 3, 5 — top third of viewport */
+      /* Row 2: instr 2, 4   — bottom third of viewport */
+      .instr-1 { left: 12%;  width: clamp(90px, 18vw, 160px); top: auto; }
+      .instr-2 { left: 20%;  width: clamp(80px, 16vw, 140px); }
+      .instr-3 { left: 50%;  width: clamp(110px, 22vw, 190px); top: auto; }
+      .instr-4 { left: 65%;  width: clamp(120px, 24vw, 210px); }
+      .instr-5 { left: 80%;  width: clamp(95px, 19vw, 170px); top: auto; }
+
+      /* Row positioning — instruments start below vh so JS animates them up */
+      /* We just set their horizontal grouping; JS handles vertical via translateY */
+      /* Different base startY per group handled via data-row attribute in JS */
+    }
+
+    /* Mobile: < 768px
+       Instruments: 2-2-1 stacked layout */
+    @media (max-width: 767px) {
+      :root {
+        --text-xs:   0.875rem;
+        --text-sm:   1rem;
+        --text-base: 1rem;
+        --text-md:   1.0625rem;
+        --text-lg:   1.25rem;
+        --text-xl:   1.5rem;
+        --text-2xl:  1.875rem;
+        --text-3xl:  2.125rem;
+      }
+
+      section { padding: 4rem 5%; }
+
+      /* 2-2-1 layout */
+      .instr-1 { left: 18%;  width: clamp(75px, 22vw, 120px); }
+      .instr-2 { left: 60%;  width: clamp(65px, 18vw, 105px); }
+      .instr-3 { left: 18%;  width: clamp(85px, 25vw, 135px); }
+      .instr-4 { left: 60%;  width: clamp(90px, 27vw, 150px); }
+      .instr-5 { left: 50%;  width: clamp(75px, 22vw, 120px); }
+
+      .termin { flex-direction: column; align-items: flex-start; gap: 1rem; }
+      .termin-action { margin-left: 0; }
+      .termin-meta { flex-direction: column; gap: 0.5rem; }
+      .cal-dropdown { right: auto; left: 0; }
+
+      .nav-links { display: none; }
+      .nav-links.open {
+        display: flex; flex-direction: column;
+        position: fixed; top: var(--nav-h); left: 0; right: 0;
+        background: var(--beige); padding: 1.5rem 5%; gap: 0.5rem;
+        border-bottom: 1px solid rgba(0,0,0,0.1); z-index: 199;
+      }
+      .nav-toggle { display: flex; }
+      .nav-inner { display: flex; }
+      .nav-right { display: none; }
+
+      .musiker-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+      .footer-top { grid-template-columns: 1fr; justify-items: center; }
+      .hero-logo img { width: 80vw; }
+      .ueber-body { font-size: var(--text-base); }
+    }
+
+    @media (max-width: 479px) {
+      .musiker-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .instr { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-inner">
+      <a class="nav-logo" href="#">
+        <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a301748b311064f7c17ab1c_Home-Hero-Logo.svg" alt="Stutz Jazz Combo">
+      </a>
+      <button class="nav-toggle" aria-label="Menü" onclick="document.getElementById('navLinks').classList.toggle('open')">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#Termine">Termine</a></li>
+        <li><a href="#Ueber-Uns">Über Uns</a></li>
+      </ul>
+      <div class="nav-right">
+        <a href="mailto:stutz@stutzcombo.de?subject=Anfrage%20über%20Website" class="btn btn-black">Anfragen</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+
+    <!-- HERO -->
+    <div class="hero-outer" id="heroOuter">
+      <div class="hero-sticky" id="heroSticky">
+
+        <div class="hero-instruments" aria-hidden="true">
+          <!--
+            data-speed:    scroll speed (higher = faster)
+            data-delay:    fraction of scroll before starting (stagger)
+            data-rotation: total rotation in deg (+ = CW, - = CCW)
+            data-row:      1=top group, 2=bottom group (for tablet stacked layout)
+          -->
+          <div class="instr instr-1" data-speed="1.3"  data-delay="0.05" data-rotation="240"  data-row="1">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a301849ff0b1a909b38989a_Element%204.svg" alt="Posaune">
+          </div>
+          <div class="instr instr-2" data-speed="0.75" data-delay="0.12" data-rotation="-180" data-row="2">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a301849a8d0c870d9250b75_Element%203.svg" alt="Kontrabass">
+          </div>
+          <div class="instr instr-3" data-speed="1.1"  data-delay="0.0"  data-rotation="360"  data-row="1" data-center="true">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3018492f97b0569ae4ce05_Element%206.svg" alt="Becken">
+          </div>
+          <div class="instr instr-4" data-speed="0.85" data-delay="0.08" data-rotation="-270" data-row="2">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3018498e1ca011a43ff011_Element%205.svg" alt="Keyboard">
+          </div>
+          <div class="instr instr-5" data-speed="1.2"  data-delay="0.15" data-rotation="150"  data-row="1">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a30184935ec953404ca5238_Element%202.svg" alt="Gitarre">
+          </div>
+        </div>
+
+        <div class="hero-content">
+          <div class="hero-logo">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a301748b311064f7c17ab1c_Home-Hero-Logo.svg" alt="Stutz Jazz Combo">
+          </div>
+          <p class="hero-tagline">Willkommen auf der Homepage der Stutz Jazz Combo</p>
+          <div class="hero-actions">
+            <a href="#Termine" class="btn btn-black">Termine</a>
+            <a href="mailto:stutz@stutzcombo.de?subject=Anfrage%20über%20Website" class="btn btn-outline">Anfragen</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TERMINE -->
+    <section id="Termine">
+      <div class="container">
+        <div class="termine-heading">
+          <h2>Termine</h2>
+          <p>Hier finden Sie alle Termine für unsere kommenden Konzerte.</p>
+        </div>
+        <div class="termine-list">
+
+          <!-- ══ TERMIN — diesen Block für neue Termine kopieren ══
+               Kalender-Daten anpassen: DTSTART, DTEND, SUMMARY, LOCATION, DESCRIPTION
+               Format: YYYYMMDDTHHmmss (lokale Zeit) -->
+          <div class="termin">
+            <div class="termin-datum">08.08.2026</div>
+            <div class="termin-name">Konzert im Ballsaal Stuttgart</div>
+            <div class="termin-meta">
+              <span class="termin-meta-item">
+                <svg width="13" height="16" viewBox="0 0 13 16" fill="none">
+                  <path d="M6.5 0C4.01 0 2 2.01 2 4.5c0 3.38 4.5 9.9 4.5 9.9s4.5-6.52 4.5-9.9C11 2.01 8.99 0 6.5 0zm0 6.125a1.625 1.625 0 1 1 0-3.25 1.625 1.625 0 0 1 0 3.25z" fill="currentColor"/>
+                </svg>
+                Beispielstrasse 17, 14827 Stuttgart
+              </span>
+              <span class="termin-meta-item">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M8 4.5v3.75l2.5 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Einlass 18:00 Uhr
+              </span>
+            </div>
+            <div class="termin-action">
+              <div class="cal-wrapper">
+                <button class="btn btn-outline" onclick="toggleCal(this)" aria-expanded="false">
+                  Termin Speichern
+                  <svg style="display:inline-block;vertical-align:middle;margin-left:0.4rem;margin-top:-2px" width="12" height="8" viewBox="0 0 12 8" fill="none"><path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </button>
+                <div class="cal-dropdown" role="menu">
+                  <a href="#" onclick="downloadICS(event,'20260808T180000','20260808T210000','Stutz Jazz Combo Konzert','Beispielstrasse 17\\, 14827 Stuttgart','Konzert im Ballsaal Stuttgart')" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="3" width="16" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M1 7h16M5 1v4M13 1v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    Apple / Outlook (.ics)
+                  </a>
+                  <a href="#" onclick="openGoogleCal(event,'Stutz Jazz Combo Konzert','20260808T160000Z','20260808T190000Z','Beispielstrasse 17, 14827 Stuttgart')" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="3" width="16" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M1 7h16M5 1v4M13 1v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><text x="5" y="15" font-size="7" fill="currentColor" font-family="sans-serif" font-weight="bold">G</text></svg>
+                    Google Kalender
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- ══ ENDE TERMIN ══ -->
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ÜBER UNS -->
+    <section id="Ueber-Uns">
+      <div class="container">
+        <div class="ueber-photo">
+          <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3036f42938772aadf003ed_Alltogether.png" alt="Stutz Jazz Combo">
+        </div>
+        <div class="ueber-text-block">
+          <p class="ueber-label">Stutz Jazz Combo</p>
+          <p class="ueber-body">Spelfeudig erscheint die Formation aus dem Raum Stuttgart mit liebevoll aufbereiteten Jazz-Kamposionen aus den Jahren 1930 bis 1960, gespickt mit deren melodiösen Titeln unterschiedlichen Genres und Bekanntheitsgrades. Diese bilden den Rahmen eines bunten und kurzweiligen Programms, bestehend aus energiegeladenen Swingvarianten sowie gefühlvollen Taktfolgen.</p>
+          <a href="#Termine" class="btn btn-outline">Termine</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MUSIKER -->
+    <section id="Musiker">
+      <div class="container">
+        <div class="musiker-grid">
+          <div class="musiker-card">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3035d1cfb7e63551010864_Zeichenfla%CC%88che%204.png" alt="Uli Neumann">
+            <h3>Uli Neumann</h3>
+            <p class="instrument">Gitarrist</p>
+          </div>
+          <div class="musiker-card">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3035d1d5af2b5d7e69fed9_Zeichenfla%CC%88che%201.png" alt="Peter Sacher">
+            <h3>Peter Sacher</h3>
+            <p class="instrument">Kontrabass und E-Bass</p>
+          </div>
+          <div class="musiker-card">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3035d1ec908c85c23442ef_Zeichenfla%CC%88che%202.png" alt="Madeleine Gramer">
+            <h3>Madeleine Gramer</h3>
+            <p class="instrument">Klavier</p>
+          </div>
+          <div class="musiker-card">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3035d17b1e0c437c0d718b_Zeichenfla%CC%88che%205.png" alt="Gottfried Stutz">
+            <h3>Gottfried Stutz</h3>
+            <p class="instrument">Schlagzeug</p>
+          </div>
+          <div class="musiker-card">
+            <img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a3035d1b2d6157229c6a5d8_Zeichenfla%CC%88che%203.png" alt="Wolfgang Schenk">
+            <h3>Wolfgang Schenk</h3>
+            <p class="instrument">Posaune</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-top">
+      <a href="#"><img src="https://cdn.prod.website-files.com/6a3015137454e8be174b8c1e/6a301748b311064f7c17ab1c_Home-Hero-Logo.svg" alt="Stutz Jazz Combo" style="height:60px"></a>
+      <ul class="footer-links">
+        <li><a href="#Termine">Termine</a></li>
+        <li><a href="#Ueber-Uns">Über Uns</a></li>
+      </ul>
+      <div class="footer-social">
+        <a href="#" aria-label="Instagram">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+        </a>
+        <a href="#" aria-label="YouTube">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="4" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3V9z" fill="currentColor"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="footer-divider"></div>
+    <div class="footer-bottom">
+      <span>© Stutz Jazz Combo. All rights reserved.</span>
+      <a href="#">Datenschutzerklärung</a>
+    </div>
+  </footer>
+
+  <script>
+    /* ── Mobile menu ── */
+    document.querySelectorAll('#navLinks a').forEach(link =>
+      link.addEventListener('click', () => document.getElementById('navLinks').classList.remove('open'))
+    );
+
+    /* ── Close cal dropdown when clicking outside ── */
+    document.addEventListener('click', e => {
+      document.querySelectorAll('.cal-dropdown.open').forEach(d => {
+        if (!d.closest('.cal-wrapper').contains(e.target)) {
+          d.classList.remove('open');
+          d.previousElementSibling.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+
+    function toggleCal(btn) {
+      const dropdown = btn.nextElementSibling;
+      const isOpen = dropdown.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen);
+    }
+
+    /* ── ICS download (Apple Calendar, Outlook) ── */
+    function downloadICS(e, dtstart, dtend, summary, location, description) {
+      e.preventDefault();
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Stutz Jazz Combo//DE',
+        'BEGIN:VEVENT',
+        `DTSTART;TZID=Europe/Berlin:${dtstart}`,
+        `DTEND;TZID=Europe/Berlin:${dtend}`,
+        `SUMMARY:${summary}`,
+        `LOCATION:${location}`,
+        `DESCRIPTION:${description}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = 'stutz-jazz-combo-konzert.ics';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ── Google Calendar link ── */
+    function openGoogleCal(e, title, start, end, location) {
+      e.preventDefault();
+      const base = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
+      const url  = `${base}&text=${encodeURIComponent(title)}&dates=${start}/${end}&location=${encodeURIComponent(location)}`;
+      window.open(url, '_blank');
+    }
+
+    /* ════════════════════════════════════════
+       PARALLAX + ROTATION ANIMATION
+       ════════════════════════════════════════
+
+       Strategy:
+       - hero-outer height is set dynamically based on viewport size
+         so the animation always feels the same regardless of screen size
+       - On tablet (768–1024px): instruments split into 2 rows (row1=top, row2=bottom)
+         row1 instruments start further below (extra offset) so they enter later
+       - On mobile (<768px): 2-2-1 layout, instruments vertically stacked
+         in groups with offsets so they travel through the viewport in waves
+
+       The total hero-outer height = nav-h + vh + animation-scroll-distance
+       animation-scroll-distance = 1.8 * vh (feels right on all sizes)
+    */
+
+    const heroOuter = document.getElementById('heroOuter');
+    const instrs    = document.querySelectorAll('.instr');
+
+    function getBreakpoint() {
+      const w = window.innerWidth;
+      if (w >= 1025) return 'desktop';
+      if (w >= 768)  return 'tablet';
+      return 'mobile';
+    }
+
+    /* Set hero-outer height so animation takes a consistent scroll distance */
+    function setHeroHeight() {
+      const bp = getBreakpoint();
+      const vh = window.innerHeight;
+      // 1vh sticky + N*vh scroll distance
+      // Shorter on mobile since instruments travel less total distance
+      const multiplier = bp === 'desktop' ? 2.2 : bp === 'tablet' ? 2.0 : 1.8;
+      heroOuter.style.height = (vh * multiplier) + 'px';
+    }
+
+    function onScroll() {
+      const rect       = heroOuter.getBoundingClientRect();
+      const heroH      = heroOuter.offsetHeight;
+      const scrolled   = -rect.top;
+      const totalRange = heroH - window.innerHeight;
+      if (totalRange <= 0) return;
+      const rawProgress = Math.max(0, Math.min(1, scrolled / totalRange));
+
+      const vh = window.innerHeight;
+      const bp = getBreakpoint();
+
+      instrs.forEach(el => {
+        const speed    = parseFloat(el.dataset.speed)    || 1.0;
+        const delay    = parseFloat(el.dataset.delay)    || 0;
+        const totalRot = parseFloat(el.dataset.rotation) || 0;
+        const isCenter = el.dataset.center === 'true';
+        const row      = parseInt(el.dataset.row)        || 1;
+
+        // Local progress with per-instrument delay
+        const localProgress = Math.max(0, Math.min(1, (rawProgress - delay) / (1 - delay)));
+
+        let startY, travelDist;
+
+        if (bp === 'tablet') {
+          // Row 1 (top group): starts at +110vh, travels to -60vh
+          // Row 2 (bottom group): starts at +160vh (enters later), travels to -60vh
+          startY     = row === 1 ? 1.1 * vh : 1.6 * vh;
+          travelDist = (startY + 0.6 * vh) * speed;
+        } else if (bp === 'mobile') {
+          // Mobile: 3 rows of instruments (2-2-1)
+          // instr 1,2 = row1, instr 3,4 = row2, instr 5 = row3
+          const mobileRow = el.classList.contains('instr-1') || el.classList.contains('instr-2') ? 1
+                          : el.classList.contains('instr-3') || el.classList.contains('instr-4') ? 2
+                          : 3;
+          startY     = (1.0 + (mobileRow - 1) * 0.4) * vh;
+          travelDist = (startY + 0.5 * vh) * speed;
+        } else {
+          // Desktop: single row, all start at +110vh
+          startY     = 1.1 * vh;
+          travelDist = 2.2 * vh * speed;
+        }
+
+        const translateY = startY - (localProgress * travelDist);
+        const rotate     = localProgress * totalRot;
+
+        if (isCenter) {
+          el.style.transform = `translateX(-50%) translateY(${translateY}px) rotate(${rotate}deg)`;
+        } else {
+          el.style.transform = `translateY(${translateY}px) rotate(${rotate}deg)`;
+        }
+      });
+    }
+
+    // Init and resize
+    setHeroHeight();
+    onScroll();
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', () => { setHeroHeight(); onScroll(); });
+  </script>
+
+</body>
+</html>
